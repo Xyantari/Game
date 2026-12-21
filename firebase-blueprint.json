@@ -1,0 +1,196 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Persistent player progression, farmed Abyssal Pearls, Reef Lab permanent upgrade levels, unlocked maps, and wave records.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Commander display name."
+        },
+        "pearls": {
+          "type": "integer",
+          "description": "Current spendable Abyssal Pearls."
+        },
+        "totalPearlsEarned": {
+          "type": "integer",
+          "description": "Lifetime Abyssal Pearls farmed."
+        },
+        "totalKills": {
+          "type": "integer",
+          "description": "Lifetime deep-sea monsters defeated."
+        },
+        "totalRuns": {
+          "type": "integer",
+          "description": "Total expeditions completed or attempted."
+        },
+        "bestWaveCanyon": {
+          "type": "integer",
+          "description": "Highest wave reached on Coral Canyon."
+        },
+        "bestWaveTwin": {
+          "type": "integer",
+          "description": "Highest wave reached on Twin Trench."
+        },
+        "bestWaveRift": {
+          "type": "integer",
+          "description": "Highest wave reached on Abyssal Rift."
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Highest tactical expedition score."
+        },
+        "unlockedMaps": {
+          "type": "array",
+          "description": "List of unlocked map IDs (canyon, twin, rift)."
+        },
+        "lvlStartEssence": {
+          "type": "integer",
+          "description": "Reef Lab upgrade level for starting Coral Essence (0..10)."
+        },
+        "lvlCoreHp": {
+          "type": "integer",
+          "description": "Reef Lab upgrade level for Reef Core HP (0..10)."
+        },
+        "lvlTowerDamage": {
+          "type": "integer",
+          "description": "Reef Lab upgrade level for global tower damage (0..10)."
+        },
+        "lvlPearlYield": {
+          "type": "integer",
+          "description": "Reef Lab upgrade level for pearl farming yield (0..10)."
+        },
+        "lvlUpgradeDiscount": {
+          "type": "integer",
+          "description": "Reef Lab upgrade level for tower upgrade cost reduction (0..10)."
+        },
+        "lvlAbilityPower": {
+          "type": "integer",
+          "description": "Reef Lab upgrade level for active ability power & cooldowns (0..10)."
+        },
+        "lvlInterestRate": {
+          "type": "integer",
+          "description": "Reef Lab upgrade level for wave interest rate (0..10)."
+        },
+        "lvlRelicMastery": {
+          "type": "integer",
+          "description": "Reef Lab upgrade level for relic synergy & rerolls (0..10)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when profile was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "pearls",
+        "totalPearlsEarned",
+        "totalKills",
+        "totalRuns",
+        "bestWaveCanyon",
+        "bestWaveTwin",
+        "bestWaveRift",
+        "bestScore",
+        "unlockedMaps",
+        "lvlStartEssence",
+        "lvlCoreHp",
+        "lvlTowerDamage",
+        "lvlPearlYield",
+        "lvlUpgradeDiscount",
+        "lvlAbilityPower",
+        "lvlInterestRate",
+        "lvlRelicMastery",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RunRecord": {
+      "title": "RunRecord",
+      "description": "Immutable expedition log entry recording waves survived, pearls farmed, score, and map.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "mapId": {
+          "type": "string",
+          "enum": ["canyon", "twin", "rift"],
+          "description": "Identifier of the reef map."
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["STANDARD", "HARD", "NIGHTMARE"],
+          "description": "Selected difficulty tier."
+        },
+        "waveReached": {
+          "type": "integer",
+          "description": "Highest wave reached in this run."
+        },
+        "victory": {
+          "type": "boolean",
+          "description": "Whether the player cleared the 15-wave target."
+        },
+        "pearlsEarned": {
+          "type": "integer",
+          "description": "Total Abyssal Pearls farmed during the run."
+        },
+        "monstersKilled": {
+          "type": "integer",
+          "description": "Total deep-sea monsters defeated during the run."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Final run tactical score."
+        },
+        "relicCount": {
+          "type": "integer",
+          "description": "Number of abyssal relics collected during the run."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when run ended."
+        }
+      },
+      "required": [
+        "userId",
+        "mapId",
+        "difficulty",
+        "waveReached",
+        "victory",
+        "pearlsEarned",
+        "monstersKilled",
+        "score",
+        "relicCount",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/PlayerProfile"
+      },
+      "description": "Per-user persistent Reef Lab meta-progression and high-score profile."
+    },
+    "/users/{userId}/runs/{runId}": {
+      "schema": {
+        "$ref": "#/entities/RunRecord"
+      },
+      "description": "Per-user immutable expedition history logs."
+    }
+  }
+}

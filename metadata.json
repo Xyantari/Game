@@ -1,0 +1,6 @@
+{
+  "name": "Глубина Рифа",
+  "description": "Тактический подводный тавердефенс с течениями, приливами, уникальными башнями, фармом жемчуга и мета-прогрессией.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

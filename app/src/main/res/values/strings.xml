@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Глубина Рифа</string>
+    <string name="auth_subtitle">Тактический подводный тавердефенс</string>
+    <string name="auth_sign_in_google">Войти через Google</string>
+    <string name="auth_sync_hint">Прогресс Лаборатории Рифа, нафармленный жемчуг и рекорды сохраняются в облаке.</string>
+    <string name="tab_expedition">Экспедиция</string>
+    <string name="tab_lab">Лаборатория</string>
+    <string name="tab_codex">Кодекс</string>
+    <string name="btn_start_expedition">Погружение</string>
+    <string name="btn_sign_out">Выйти</string>
+    <string name="btn_retry">Повторить</string>
+    <string name="cd_hero_banner">Биолюминесцентная крепость рифа в океанской бездне</string>
+    <string name="cd_lab_banner">Подводная лаборатория рифа с жемчужными камерами</string>
+    <string name="cd_back">Назад</string>
+    <string name="cd_pause">Пауза</string>
+    <string name="cd_play">Продолжить</string>
+    <string name="cd_speed">Скорость боя</string>
+    <string name="cd_sign_out">Выйти из аккаунта</string>
+</resources>

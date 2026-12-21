@@ -1,0 +1,153 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUpgradeLevel(val) {
+      return val is int && val >= 0 && val <= 10;
+    }
+
+    function isValidPlayerProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+             data.pearls is int && data.pearls >= 0 && data.pearls <= 10000000 &&
+             data.totalPearlsEarned is int && data.totalPearlsEarned >= 0 && data.totalPearlsEarned <= 100000000 &&
+             data.totalKills is int && data.totalKills >= 0 && data.totalKills <= 100000000 &&
+             data.totalRuns is int && data.totalRuns >= 0 && data.totalRuns <= 100000 &&
+             data.bestWaveCanyon is int && data.bestWaveCanyon >= 0 && data.bestWaveCanyon <= 500 &&
+             data.bestWaveTwin is int && data.bestWaveTwin >= 0 && data.bestWaveTwin <= 500 &&
+             data.bestWaveRift is int && data.bestWaveRift >= 0 && data.bestWaveRift <= 500 &&
+             data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100000000 &&
+             data.unlockedMaps is list &&
+             data.unlockedMaps.size() >= 1 && data.unlockedMaps.size() <= 10 &&
+             data.unlockedMaps[0] is string &&
+             isValidUpgradeLevel(data.lvlStartEssence) &&
+             isValidUpgradeLevel(data.lvlCoreHp) &&
+             isValidUpgradeLevel(data.lvlTowerDamage) &&
+             isValidUpgradeLevel(data.lvlPearlYield) &&
+             isValidUpgradeLevel(data.lvlUpgradeDiscount) &&
+             isValidUpgradeLevel(data.lvlAbilityPower) &&
+             isValidUpgradeLevel(data.lvlInterestRate) &&
+             isValidUpgradeLevel(data.lvlRelicMastery) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRunRecord(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.mapId is string && data.mapId.size() <= 32 &&
+             data.mapId in ['canyon', 'twin', 'rift'] &&
+             data.difficulty is string && data.difficulty.size() <= 32 &&
+             data.difficulty in ['STANDARD', 'HARD', 'NIGHTMARE'] &&
+             data.waveReached is int && data.waveReached >= 0 && data.waveReached <= 500 &&
+             data.victory is bool &&
+             data.pearlsEarned is int && data.pearlsEarned >= 0 && data.pearlsEarned <= 1000000 &&
+             data.monstersKilled is int && data.monstersKilled >= 0 && data.monstersKilled <= 1000000 &&
+             data.score is int && data.score >= 0 && data.score <= 100000000 &&
+             data.relicCount is int && data.relicCount >= 0 && data.relicCount <= 50 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'pearls', 'totalPearlsEarned',
+                         'totalKills', 'totalRuns', 'bestWaveCanyon', 'bestWaveTwin',
+                         'bestWaveRift', 'bestScore', 'unlockedMaps',
+                         'lvlStartEssence', 'lvlCoreHp', 'lvlTowerDamage', 'lvlPearlYield',
+                         'lvlUpgradeDiscount', 'lvlAbilityPower', 'lvlInterestRate',
+                         'lvlRelicMastery', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'pearls', 'totalPearlsEarned',
+                         'totalKills', 'totalRuns', 'bestWaveCanyon', 'bestWaveTwin',
+                         'bestWaveRift', 'bestScore', 'unlockedMaps',
+                         'lvlStartEssence', 'lvlCoreHp', 'lvlTowerDamage', 'lvlPearlYield',
+                         'lvlUpgradeDiscount', 'lvlAbilityPower', 'lvlInterestRate',
+                         'lvlRelicMastery', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPlayerProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidPlayerProfile(incoming()) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Record expedition run rewards & high scores
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'pearls', 'totalPearlsEarned', 'totalKills', 'totalRuns',
+                           'bestWaveCanyon', 'bestWaveTwin', 'bestWaveRift', 'bestScore',
+                           'unlockedMaps', 'updatedAt'
+                         ]) ||
+                         // Action 2: Purchase Reef Lab upgrade
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'pearls', 'lvlStartEssence', 'lvlCoreHp', 'lvlTowerDamage',
+                           'lvlPearlYield', 'lvlUpgradeDiscount', 'lvlAbilityPower',
+                           'lvlInterestRate', 'lvlRelicMastery', 'updatedAt'
+                         ]) ||
+                         // Action 3: Unlock map or update display name
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'pearls', 'unlockedMaps', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /runs/{runId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(runId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(runId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'mapId', 'difficulty', 'waveReached', 'victory',
+                           'pearlsEarned', 'monstersKilled', 'score', 'relicCount', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'mapId', 'difficulty', 'waveReached', 'victory',
+                           'pearlsEarned', 'monstersKilled', 'score', 'relicCount', 'createdAt'
+                         ]) &&
+                         isValidRunRecord(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(runId);
+      }
+    }
+  }
+}
